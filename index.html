@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruština trenažér – uč se rusky hravě</title>
+<style>
+  :root{
+    --bg:#0f1216; --panel:#171c23; --panel2:#1f2630; --line:#2a3340;
+    --text:#eef2f6; --muted:#93a3b4; --accent:#ff5a4d; --accent2:#e8463a;
+    --gold:#ffc24b; --good:#41d488; --warn:#ffc14d; --bad:#ff6b6b; --blue:#4aa8ff;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.5;-webkit-font-smoothing:antialiased}
+  header{position:sticky;top:0;z-index:20;background:rgba(15,18,22,.94);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);padding:10px 16px}
+  .head-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:1000px;margin:0 auto}
+  h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.2px}
+  h1 .ru{color:var(--accent)}
+  .wrap{max-width:1000px;margin:0 auto;padding:16px}
+  .gstats{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:5px 11px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .chip b{color:var(--text);font-size:13.5px}
+  .chip.streak b{color:var(--gold)} .chip.xp b{color:var(--good)}
+  .daily{max-width:1000px;margin:0 auto;margin-top:8px}
+  .daily .bar{height:5px;background:var(--panel2);border-radius:4px;overflow:hidden}
+  .daily .bar>div{height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width .4s}
+  .daily .lbl{font-size:11px;color:var(--muted);margin-top:3px}
+  .tabs{display:flex;gap:5px;background:var(--panel);padding:5px;border-radius:12px;border:1px solid var(--line);overflow:auto}
+  .tab{flex:1;white-space:nowrap;text-align:center;padding:10px 10px;border-radius:8px;cursor:pointer;color:var(--muted);
+    font-weight:700;font-size:13.5px;user-select:none;transition:.15s}
+  .tab.active{background:var(--accent2);color:#fff}
+  .tab:hover:not(.active){background:var(--panel2);color:var(--text)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-top:16px;min-height:340px}
+  .h2{font-size:20px;font-weight:800;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 16px}
+  .btn{border:none;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;color:#fff;transition:.15s;background:var(--accent2)}
+  .btn:hover{filter:brightness(1.08)} .btn:active{transform:scale(.97)}
+  .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn.good{background:#1f9d57} .btn.warn{background:#c98a1d} .btn.bad{background:#c0392b}
+  .btn.sm{padding:7px 12px;font-size:13px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .spk{background:var(--panel2);border:1px solid var(--line);color:var(--accent);border-radius:8px;cursor:pointer;
+    width:34px;height:34px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .spk:hover{background:var(--line)}
+  /* azbuka grid */
+  .azgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+  .azcell{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;cursor:pointer;transition:.12s}
+  .azcell:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .azcell .big{font-size:24px;font-weight:800}
+  .azcell .tr{font-size:12px;color:var(--muted);margin-top:2px}
+  .azcell .dot{width:6px;height:6px;border-radius:50%;background:var(--line);margin:5px auto 0}
+  .azcell .dot.learned{background:var(--good)}
+  /* category list */
+  .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .catcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;transition:.12s}
+  .catcard:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .catcard .ic{font-size:22px}
+  .catcard .nm{font-weight:700;margin-top:6px}
+  .catcard .meta{font-size:12px;color:var(--muted);margin-top:4px}
+  .catcard .mini{height:4px;background:var(--bg);border-radius:3px;margin-top:8px;overflow:hidden}
+  .catcard .mini>div{height:100%;background:var(--good)}
+  /* word table */
+  .wtable{width:100%;border-collapse:collapse;font-size:14.5px}
+  .wtable td{border-bottom:1px solid var(--line);padding:9px 8px;vertical-align:middle}
+  .wtable .ru{font-size:17px;font-weight:700}
+  .wtable .tr{color:var(--muted);font-size:13px}
+  .wtable .cz{text-align:right}
+  /* practice card */
+  .pcard{max-width:560px;margin:0 auto;background:linear-gradient(160deg,#1f2630,#171d25);border:1px solid var(--line);
+    border-radius:18px;padding:30px 24px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px}
+  .pcard .prompt{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .pcard .main{font-size:30px;font-weight:800}
+  .pcard .answer{font-size:22px;color:var(--good);font-weight:700}
+  .pcard .trans{color:var(--muted);font-size:15px}
+  .opts{max-width:560px;margin:14px auto 0;display:grid;gap:8px}
+  .opt{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:13px 16px;cursor:pointer;font-size:16px;color:var(--text);text-align:center;transition:.1s}
+  .opt:hover:not(:disabled){border-color:var(--accent)}
+  .opt.correct{background:rgba(65,212,136,.18);border-color:var(--good)}
+  .opt.wrong{background:rgba(255,107,107,.18);border-color:var(--bad)}
+  .opt:disabled{cursor:default}
+  .typebox{max-width:560px;margin:14px auto 0;display:flex;gap:8px}
+  .typebox input{flex:1;padding:13px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:18px}
+  .typebox input:focus{outline:none;border-color:var(--accent)}
+  .feedback{max-width:560px;margin:12px auto 0;text-align:center;font-size:15px;min-height:24px}
+  .feedback.ok{color:var(--good)} .feedback.no{color:var(--bad)}
+  .pbar{max-width:560px;margin:0 auto 14px;height:6px;background:var(--panel2);border-radius:4px;overflow:hidden}
+  .pbar>div{height:100%;background:var(--good);transition:width .3s}
+  .center{text-align:center}
+  .modepick{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+  .big-emoji{font-size:46px}
+  .muted{color:var(--muted)}
+  .kbd{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:12px;color:var(--muted)}
+  .tip{background:var(--panel2);border-left:3px solid var(--gold);border-radius:8px;padding:10px 13px;font-size:13px;margin:10px 0}
+  /* translator */
+  .trbox{display:flex;flex-direction:column;gap:12px;max-width:640px}
+  .trin{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:17px;resize:vertical;min-height:70px}
+  .trin:focus{outline:none;border-color:var(--accent)}
+  .trout{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px;min-height:70px}
+  .trout .ru{font-size:24px;font-weight:700}
+  .trout .tr{color:var(--muted);font-size:14px;margin-top:4px}
+  .trout .src{font-size:11px;color:var(--muted);margin-top:10px}
+  .src.dict{color:var(--good)} .src.online{color:var(--blue)}
+  .disclaimer{font-size:11.5px;color:var(--muted);margin-top:18px;padding:10px 14px;background:var(--panel);border:1px dashed var(--line);border-radius:10px;max-width:1000px;margin-left:auto;margin-right:auto}
+  .link{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);
+    padding:10px 18px;border-radius:30px;font-weight:700;font-size:14px;z-index:50;opacity:0;transition:.3s;pointer-events:none}
+  .toast.show{opacity:1;bottom:28px}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <h1>🇷🇺 <span class="ru">Руштина</span> trenažér</h1>
+    <div style="flex:1"></div>
+    <div class="gstats" id="gstats"></div>
+  </div>
+  <div class="daily">
+    <div class="bar"><div id="dailyBar" style="width:0%"></div></div>
+    <div class="lbl" id="dailyLbl"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <div class="tab active" data-tab="azbuka">🔤 Azbuka</div>
+    <div class="tab" data-tab="slovicka">📚 Slovíčka</div>
+    <div class="tab" data-tab="vety">💬 Věty</div>
+    <div class="tab" data-tab="trenink">🎯 Trénink</div>
+    <div class="tab" data-tab="prekladac">🌐 Překladač</div>
+  </div>
+  <main class="panel" id="content"></main>
+  <div class="disclaimer">
+    🔊 Výslovnost čte hlas tvého prohlížeče (na některých zařízeních je potřeba mít nainstalovaný ruský hlas).
+    Přepis do latinky a přízvuk (čárka) jsou orientační pomůcka pro výslovnost, ne oficiální transkripce.
+    Pokrok se ukládá jen ve tvém prohlížeči. Online překladač posílá zadaný text službě MyMemory.
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================ DATA ============================ */
+const AZBUKA = [
+ {u:"А",l:"а",name:"a",tr:"a",sound:"jako české a",ex:"мама",exCz:"máma"},
+ {u:"Б",l:"б",name:"be",tr:"b",sound:"jako b",ex:"банк",exCz:"banka"},
+ {u:"В",l:"в",name:"ve",tr:"v",sound:"jako v",ex:"вода",exCz:"voda"},
+ {u:"Г",l:"г",name:"ge",tr:"g",sound:"jako g",ex:"город",exCz:"město"},
+ {u:"Д",l:"д",name:"de",tr:"d",sound:"jako d",ex:"дом",exCz:"dům"},
+ {u:"Е",l:"е",name:"je",tr:"je",sound:"jako je",ex:"нет",exCz:"ne"},
+ {u:"Ё",l:"ё",name:"jo",tr:"jo",sound:"jako jo (vždy přízvučné)",ex:"ёлка",exCz:"jedlička"},
+ {u:"Ж",l:"ж",name:"že",tr:"ž",sound:"jako ž",ex:"жена",exCz:"manželka"},
+ {u:"З",l:"з",name:"ze",tr:"z",sound:"jako z",ex:"зонт",exCz:"deštník"},
+ {u:"И",l:"и",name:"i",tr:"i",sound:"jako i (měkké)",ex:"имя",exCz:"jméno"},
+ {u:"Й",l:"й",name:"i kratkoje",tr:"j",sound:"krátké j",ex:"чай",exCz:"čaj"},
+ {u:"К",l:"к",name:"ka",tr:"k",sound:"jako k",ex:"кот",exCz:"kocour"},
+ {u:"Л",l:"л",name:"el",tr:"l",sound:"jako l",ex:"лампа",exCz:"lampa"},
+ {u:"М",l:"м",name:"em",tr:"m",sound:"jako m",ex:"молоко",exCz:"mléko"},
+ {u:"Н",l:"н",name:"en",tr:"n",sound:"jako n",ex:"нос",exCz:"nos"},
+ {u:"О",l:"о",name:"o",tr:"o",sound:"o (bez přízvuku zní jako a)",ex:"окно",exCz:"okno"},
+ {u:"П",l:"п",name:"pe",tr:"p",sound:"jako p",ex:"папа",exCz:"táta"},
+ {u:"Р",l:"р",name:"er",tr:"r",sound:"valivé r",ex:"рыба",exCz:"ryba"},
+ {u:"С",l:"с",name:"es",tr:"s",sound:"jako s",ex:"сыр",exCz:"sýr"},
+ {u:"Т",l:"т",name:"te",tr:"t",sound:"jako t",ex:"такси",exCz:"taxi"},
+ {u:"У",l:"у",name:"u",tr:"u",sound:"jako u",ex:"улица",exCz:"ulice"},
+ {u:"Ф",l:"ф",name:"ef",tr:"f",sound:"jako f",ex:"фото",exCz:"fotka"},
+ {u:"Х",l:"х",name:"cha",tr:"ch",sound:"jako ch",ex:"хлеб",exCz:"chléb"},
+ {u:"Ц",l:"ц",name:"ce",tr:"c",sound:"jako c",ex:"царь",exCz:"car"},
+ {u:"Ч",l:"ч",name:"če",tr:"č",sound:"jako č",ex:"чай",exCz:"čaj"},
+ {u:"Ш",l:"ш",name:"ša",tr:"š",sound:"tvrdé š",ex:"шапка",exCz:"čepice"},
+ {u:"Щ",l:"щ",name:"šča",tr:"šč",sound:"měkké šč",ex:"щи",exCz:"zelná polévka"},
+ {u:"Ъ",l:"ъ",name:"tvrdý znak",tr:"-",sound:"tvrdý znak (odděluje, beze zvuku)",ex:"объект",exCz:"objekt"},
+ {u:"Ы",l:"ы",name:"y",tr:"y",sound:"tvrdé y (hluboké i)",ex:"сыр",exCz:"sýr"},
+ {u:"Ь",l:"ь",name:"měkký znak",tr:"'",sound:"měkký znak (změkčuje, beze zvuku)",ex:"день",exCz:"den"},
+ {u:"Э",l:"э",name:"e",tr:"e",sound:"tvrdé e",ex:"это",exCz:"toto"},
+ {u:"Ю",l:"ю",name:"ju",tr:"ju",sound:"jako ju",ex:"юг",exCz:"jih"},
+ {u:"Я",l:"я",name:"ja",tr:"ja",sound:"jako ja",ex:"яблоко",exCz:"jablko"}
+];
+
+const VOCAB = {
+ pozdravy:{label:"Pozdravy a fráze",icon:"👋",items:[
+  {ru:"Привет",tr:"privét",cz:"ahoj / čau"},
+  {ru:"Здравствуйте",tr:"zdrávstvujtě",cz:"dobrý den (formálně)"},
+  {ru:"Доброе утро",tr:"dóbraje útra",cz:"dobré ráno"},
+  {ru:"Добрый день",tr:"dóbryj děň",cz:"dobrý den"},
+  {ru:"Добрый вечер",tr:"dóbryj véčer",cz:"dobrý večer"},
+  {ru:"Спокойной ночи",tr:"spakójnaj nóči",cz:"dobrou noc"},
+  {ru:"До свидания",tr:"da svidánija",cz:"na shledanou"},
+  {ru:"Да",tr:"da",cz:"ano"},
+  {ru:"Нет",tr:"nět",cz:"ne"},
+  {ru:"Пожалуйста",tr:"pažálusta",cz:"prosím"},
+  {ru:"Спасибо",tr:"spasíba",cz:"děkuji"},
+  {ru:"Извините",tr:"izvinítě",cz:"promiňte"},
+  {ru:"Как дела?",tr:"kak dilá?",cz:"jak se máš?"},
+  {ru:"Хорошо",tr:"charašó",cz:"dobře"},
+  {ru:"Меня зовут...",tr:"minjá zavút",cz:"jmenuji se..."},
+  {ru:"Очень приятно",tr:"óčiň prijátna",cz:"těší mě"}
+ ]},
+ cisla:{label:"Čísla",icon:"🔢",items:[
+  {ru:"ноль",tr:"nol",cz:"nula"},
+  {ru:"один",tr:"adín",cz:"jedna"},
+  {ru:"два",tr:"dva",cz:"dva"},
+  {ru:"три",tr:"tri",cz:"tři"},
+  {ru:"четыре",tr:"čitýrě",cz:"čtyři"},
+  {ru:"пять",tr:"pjať",cz:"pět"},
+  {ru:"шесть",tr:"šesť",cz:"šest"},
+  {ru:"семь",tr:"sěm",cz:"sedm"},
+  {ru:"восемь",tr:"vósem",cz:"osm"},
+  {ru:"девять",tr:"děvjať",cz:"devět"},
+  {ru:"десять",tr:"děsjať",cz:"deset"},
+  {ru:"двадцать",tr:"dvádcať",cz:"dvacet"},
+  {ru:"сто",tr:"sto",cz:"sto"},
+  {ru:"тысяча",tr:"týsjača",cz:"tisíc"}
+ ]},
+ barvy:{label:"Barvy",icon:"🎨",items:[
+  {ru:"красный",tr:"krásnyj",cz:"červená"},
+  {ru:"синий",tr:"sínij",cz:"modrá"},
+  {ru:"голубой",tr:"galubój",cz:"světle modrá"},
+  {ru:"зелёный",tr:"ziljónyj",cz:"zelená"},
+  {ru:"жёлтый",tr:"žóltyj",cz:"žlutá"},
+  {ru:"чёрный",tr:"čórnyj",cz:"černá"},
+  {ru:"белый",tr:"bélyj",cz:"bílá"},
+  {ru:"оранжевый",tr:"aránževyj",cz:"oranžová"},
+  {ru:"фиолетовый",tr:"fialétavyj",cz:"fialová"},
+  {ru:"серый",tr:"séryj",cz:"šedá"},
+  {ru:"коричневый",tr:"karíčněvyj",cz:"hnědá"},
+  {ru:"розовый",tr:"rózavyj",cz:"růžová"}
+ ]},
+ rodina:{label:"Rodina",icon:"👨‍👩‍👧",items:[
+  {ru:"мама",tr:"máma",cz:"máma"},
+  {ru:"папа",tr:"pápa",cz:"táta"},
+  {ru:"мать",tr:"mať",cz:"matka"},
+  {ru:"отец",tr:"atéc",cz:"otec"},
+  {ru:"сын",tr:"syn",cz:"syn"},
+  {ru:"дочь",tr:"doč",cz:"dcera"},
+  {ru:"брат",tr:"brat",cz:"bratr"},
+  {ru:"сестра",tr:"sistrá",cz:"sestra"},
+  {ru:"бабушка",tr:"bábuška",cz:"babička"},
+  {ru:"дедушка",tr:"déduška",cz:"dědeček"},
+  {ru:"муж",tr:"muž",cz:"manžel"},
+  {ru:"жена",tr:"žiná",cz:"manželka"},
+  {ru:"ребёнок",tr:"ribjónak",cz:"dítě"},
+  {ru:"семья",tr:"simjá",cz:"rodina"}
+ ]},
+ jidlo:{label:"Jídlo a pití",icon:"🍽️",items:[
+  {ru:"вода",tr:"vadá",cz:"voda"},
+  {ru:"хлеб",tr:"chleb",cz:"chléb"},
+  {ru:"молоко",tr:"malakó",cz:"mléko"},
+  {ru:"чай",tr:"čaj",cz:"čaj"},
+  {ru:"кофе",tr:"kófě",cz:"káva"},
+  {ru:"мясо",tr:"mjása",cz:"maso"},
+  {ru:"рыба",tr:"rýba",cz:"ryba"},
+  {ru:"яйцо",tr:"jijcó",cz:"vejce"},
+  {ru:"сыр",tr:"syr",cz:"sýr"},
+  {ru:"сахар",tr:"sáchar",cz:"cukr"},
+  {ru:"соль",tr:"sol",cz:"sůl"},
+  {ru:"яблоко",tr:"jáblaka",cz:"jablko"},
+  {ru:"суп",tr:"sup",cz:"polévka"},
+  {ru:"пиво",tr:"píva",cz:"pivo"},
+  {ru:"вино",tr:"vinó",cz:"víno"}
+ ]},
+ cas:{label:"Čas a dny",icon:"🕒",items:[
+  {ru:"понедельник",tr:"panidélnik",cz:"pondělí"},
+  {ru:"вторник",tr:"ftórnik",cz:"úterý"},
+  {ru:"среда",tr:"sridá",cz:"středa"},
+  {ru:"четверг",tr:"čitvérk",cz:"čtvrtek"},
+  {ru:"пятница",tr:"pjátnica",cz:"pátek"},
+  {ru:"суббота",tr:"subóta",cz:"sobota"},
+  {ru:"воскресенье",tr:"vaskrisénje",cz:"neděle"},
+  {ru:"сегодня",tr:"sivódnja",cz:"dnes"},
+  {ru:"завтра",tr:"záftra",cz:"zítra"},
+  {ru:"вчера",tr:"fčirá",cz:"včera"},
+  {ru:"день",tr:"děň",cz:"den"},
+  {ru:"ночь",tr:"noč",cz:"noc"},
+  {ru:"утро",tr:"útra",cz:"ráno"},
+  {ru:"вечер",tr:"véčer",cz:"večer"},
+  {ru:"неделя",tr:"nidélja",cz:"týden"},
+  {ru:"час",tr:"čas",cz:"hodina"}
+ ]},
+ mista:{label:"Místa a cesty",icon:"🗺️",items:[
+  {ru:"город",tr:"górat",cz:"město"},
+  {ru:"улица",tr:"úlica",cz:"ulice"},
+  {ru:"дом",tr:"dom",cz:"dům"},
+  {ru:"вокзал",tr:"vakzál",cz:"nádraží"},
+  {ru:"аэропорт",tr:"aerapórt",cz:"letiště"},
+  {ru:"магазин",tr:"magazín",cz:"obchod"},
+  {ru:"ресторан",tr:"ristarán",cz:"restaurace"},
+  {ru:"гостиница",tr:"gastínica",cz:"hotel"},
+  {ru:"больница",tr:"balníca",cz:"nemocnice"},
+  {ru:"туалет",tr:"tualét",cz:"záchod"},
+  {ru:"аптека",tr:"aptéka",cz:"lékárna"},
+  {ru:"банк",tr:"bank",cz:"banka"},
+  {ru:"метро",tr:"mitró",cz:"metro"},
+  {ru:"билет",tr:"bilét",cz:"lístek"},
+  {ru:"паспорт",tr:"páspart",cz:"pas"}
+ ]},
+ slovesa:{label:"Slovesa",icon:"🏃",items:[
+  {ru:"быть",tr:"byť",cz:"být"},
+  {ru:"иметь",tr:"imét",cz:"mít"},
+  {ru:"делать",tr:"délať",cz:"dělat"},
+  {ru:"говорить",tr:"gavaríť",cz:"mluvit"},
+  {ru:"понимать",tr:"panimáť",cz:"rozumět"},
+  {ru:"знать",tr:"znať",cz:"vědět / znát"},
+  {ru:"хотеть",tr:"chatéť",cz:"chtít"},
+  {ru:"мочь",tr:"moč",cz:"moci"},
+  {ru:"идти",tr:"ittí",cz:"jít"},
+  {ru:"есть",tr:"jesť",cz:"jíst"},
+  {ru:"пить",tr:"piť",cz:"pít"},
+  {ru:"спать",tr:"spať",cz:"spát"},
+  {ru:"читать",tr:"čitáť",cz:"číst"},
+  {ru:"писать",tr:"pisáť",cz:"psát"},
+  {ru:"работать",tr:"rabótať",cz:"pracovat"},
+  {ru:"любить",tr:"ljubíť",cz:"milovat / mít rád"}
+ ]},
+ zajmena:{label:"Zájmena a otázky",icon:"❓",items:[
+  {ru:"я",tr:"ja",cz:"já"},
+  {ru:"ты",tr:"ty",cz:"ty"},
+  {ru:"он",tr:"on",cz:"on"},
+  {ru:"она",tr:"aná",cz:"ona"},
+  {ru:"мы",tr:"my",cz:"my"},
+  {ru:"вы",tr:"vy",cz:"vy"},
+  {ru:"они",tr:"aní",cz:"oni"},
+  {ru:"кто",tr:"kto",cz:"kdo"},
+  {ru:"что",tr:"što",cz:"co"},
+  {ru:"где",tr:"gdě",cz:"kde"},
+  {ru:"когда",tr:"kagdá",cz:"kdy"},
+  {ru:"почему",tr:"pačimú",cz:"proč"},
+  {ru:"как",tr:"kak",cz:"jak"},
+  {ru:"сколько",tr:"skólka",cz:"kolik"}
+ ]},
+ prislova:{label:"Časté přídavná",icon:"📏",items:[
+  {ru:"большой",tr:"balšój",cz:"velký"},
+  {ru:"маленький",tr:"málinkij",cz:"malý"},
+  {ru:"хороший",tr:"charóšij",cz:"dobrý"},
+  {ru:"плохой",tr:"plachój",cz:"špatný"},
+  {ru:"новый",tr:"nóvyj",cz:"nový"},
+  {ru:"старый",tr:"stáryj",cz:"starý"},
+  {ru:"горячий",tr:"garjáčij",cz:"horký"},
+  {ru:"холодный",tr:"chalódnyj",cz:"studený"},
+  {ru:"быстрый",tr:"býstryj",cz:"rychlý"},
+  {ru:"красивый",tr:"krasívyj",cz:"krásný"}
+ ]}
+};
+
+const SENTENCES = [
+ {ru:"Я не понимаю.",tr:"ja ně panimáju",cz:"Nerozumím."},
+ {ru:"Я немного говорю по-русски.",tr:"ja nimnóga gavarjú pa-rúski",cz:"Mluvím trochu rusky."},
+ {ru:"Как тебя зовут?",tr:"kak tibjá zavút?",cz:"Jak se jmenuješ?"},
+ {ru:"Где туалет?",tr:"gdě tualét?",cz:"Kde je záchod?"},
+ {ru:"Сколько это стоит?",tr:"skólka éta stóit?",cz:"Kolik to stojí?"},
+ {ru:"Можете повторить?",tr:"móžitě paftaríť?",cz:"Můžete to zopakovat?"},
+ {ru:"Я хочу кофе, пожалуйста.",tr:"ja chačú kófě pažálusta",cz:"Chci kávu, prosím."},
+ {ru:"Где вокзал?",tr:"gdě vakzál?",cz:"Kde je nádraží?"},
+ {ru:"Я хочу пить.",tr:"ja chačú piť",cz:"Mám žízeň."},
+ {ru:"Я хочу есть.",tr:"ja chačú jesť",cz:"Mám hlad."},
+ {ru:"Который час?",tr:"katóryj čas?",cz:"Kolik je hodin?"},
+ {ru:"Мне это нравится.",tr:"mně éta nrávitsa",cz:"Líbí se mi to."},
+ {ru:"Мне нужна помощь.",tr:"mně nužná pómašč",cz:"Potřebuji pomoc."},
+ {ru:"Где ты живёшь?",tr:"gdě ty živjóš?",cz:"Kde bydlíš?"},
+ {ru:"Я живу в Праге.",tr:"ja živú f prágě",cz:"Bydlím v Praze."},
+ {ru:"Сколько тебе лет?",tr:"skólka tibé let?",cz:"Kolik ti je let?"},
+ {ru:"У меня всё хорошо.",tr:"u minjá fsjó charašó",cz:"Mám se dobře."},
+ {ru:"Что ты делаешь?",tr:"što ty délaješ?",cz:"Co děláš?"},
+ {ru:"Я тебя люблю.",tr:"ja tibjá ljubljú",cz:"Miluji tě."},
+ {ru:"Помогите, пожалуйста!",tr:"pamagítě pažálusta",cz:"Pomozte, prosím!"},
+ {ru:"Я турист.",tr:"ja turíst",cz:"Jsem turista."},
+ {ru:"Говорите медленнее, пожалуйста.",tr:"gavarítě médlinněje pažálusta",cz:"Mluvte pomaleji, prosím."},
+ {ru:"Как пройти в центр?",tr:"kak prajtí f centr",cz:"Jak se dostanu do centra?"},
+ {ru:"Я не знаю.",tr:"ja ně znáju",cz:"Nevím."}
+];
+
+/* offline slovník pro překladač: z vocab + vět + extra (klíč = čeština lowercase) */
+const DICT = {};
+function addDict(cz, ru, tr){ const k=cz.toLowerCase().trim(); if(!DICT[k]) DICT[k]={ru,tr}; }
+Object.values(VOCAB).forEach(c=>c.items.forEach(it=>{
+  it.cz.split(/\s*\/\s*/).forEach(part=>addDict(part.replace(/\.\.\.$/,'').trim(), it.ru, it.tr));
+}));
+SENTENCES.forEach(s=>addDict(s.cz.replace(/[.!?]$/,''), s.ru, s.tr));
+/* pár extra běžných slov */
+[["pes","собака","sabáka"],["kočka","кошка","kóška"],["kniha","книга","kníga"],["škola","школа","škóla"],
+ ["práce","работа","rabóta"],["láska","любовь","ljubóv"],["přítel","друг","druk"],["žena","женщина","žénščina"],
+ ["muž","мужчина","muščína"],["dnes","сегодня","sivódnja"],["dobře","хорошо","charašó"],["špatně","плохо","plócha"],
+ ["velký","большой","balšój"],["malý","маленький","málinkij"],["ano","да","da"],["ne","нет","nět"],
+ ["auto","машина","mašína"],["vlak","поезд","pójezd"],["letadlo","самолёт","samaljót"],["peníze","деньги","déngi"],
+ ["telefon","телефон","tilifón"],["počítač","компьютер","kampjútěr"],["jméno","имя","ímja"],["rok","год","got"],
+ ["měsíc","месяц","mésjac"],["zima","зима","zimá"],["léto","лето","léta"],["jaro","весна","visná"],["podzim","осень","ósiň"]
+].forEach(([cz,ru,tr])=>addDict(cz,ru,tr));
+
+/* ============================ STAV & STORAGE ============================ */
+const LS = {
+  get:(k,d)=>{ try{return JSON.parse(localStorage.getItem("ru_"+k)) ?? d;}catch(e){return d;} },
+  set:(k,v)=>localStorage.setItem("ru_"+k, JSON.stringify(v))
+};
+let game = LS.get("game", {xp:0, streak:0, lastDay:null, dailyDate:null, dailyCount:0});
+let srs = LS.get("srs", {});       // key(ru) -> {box:0..5, due:timestamp}
+let azProg = LS.get("azprog", {}); // letter u -> true
+const DAILY_GOAL = 20;
+const BOX_DAYS = [0, 1, 2, 4, 7, 14];
+
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function saveGame(){ LS.set("game",game); } function saveSrs(){ LS.set("srs",srs); }
+
+function registerStudyDay(){
+  const t = todayStr();
+  if(game.lastDay !== t){
+    const yest = new Date(Date.now()-864e5).toISOString().slice(0,10);
+    game.streak = (game.lastDay===yest) ? game.streak+1 : 1;
+    game.lastDay = t;
+  }
+  if(game.dailyDate !== t){ game.dailyDate=t; game.dailyCount=0; }
+}
+function addXp(n){ game.xp+=n; }
+function bumpDaily(){ const t=todayStr(); if(game.dailyDate!==t){game.dailyDate=t;game.dailyCount=0;} game.dailyCount++; }
+function level(){ return Math.floor(Math.sqrt(game.xp/50))+1; }
+function xpForNext(){ const l=level(); return Math.pow(l,2)*50; }
+
+function srsKey(it){ return it.ru; }
+function srsUpdate(it, correct){
+  const k=srsKey(it); const cur=srs[k]||{box:0,due:0};
+  if(correct) cur.box=Math.min(5,cur.box+1); else cur.box=Math.max(0,cur.box-1);
+  cur.due = Date.now() + BOX_DAYS[cur.box]*864e5;
+  srs[k]=cur; saveSrs();
+}
+function isDue(it){ const s=srs[srsKey(it)]; return !s || s.due<=Date.now(); }
+function isMastered(it){ const s=srs[srsKey(it)]; return s && s.box>=4; }
+function allItems(){
+  let arr=[]; Object.values(VOCAB).forEach(c=>arr=arr.concat(c.items)); arr=arr.concat(SENTENCES); return arr;
+}
+
+/* ============================ AUDIO ============================ */
+let ruVoice=null;
+function pickVoice(){
+  const vs=speechSynthesis.getVoices();
+  ruVoice = vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith("ru")) || null;
+}
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
+function speak(text){
+  if(!('speechSynthesis' in window)){ toast("Tvůj prohlížeč neumí číst nahlas"); return; }
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang="ru-RU"; if(ruVoice)u.voice=ruVoice; u.rate=.9;
+  speechSynthesis.speak(u);
+}
+
+/* ============================ UTIL ============================ */
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),1600); }
+function norm(s){ return (s||"").toLowerCase().trim().replace(/[.,!?;:]/g,"").replace(/ё/g,"е").replace(/́/g,"").replace(/\s+/g," "); }
+function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+/* ============================ HEADER ============================ */
+function renderHeader(){
+  const total=allItems().length;
+  let mastered=0; allItems().forEach(it=>{ if(isMastered(it)) mastered++; });
+  document.getElementById("gstats").innerHTML=
+    `<div class="chip streak">🔥 <b>${game.streak}</b> dní</div>
+     <div class="chip xp">⭐ <b>${game.xp}</b> XP</div>
+     <div class="chip">🏆 <b>úr. ${level()}</b></div>
+     <div class="chip">✅ <b>${mastered}/${total}</b></div>`;
+  const t=todayStr(); const dc=(game.dailyDate===t)?game.dailyCount:0;
+  const pct=Math.min(100,Math.round(dc/DAILY_GOAL*100));
+  document.getElementById("dailyBar").style.width=pct+"%";
+  document.getElementById("dailyLbl").textContent=
+    dc>=DAILY_GOAL ? `🎉 Denní cíl splněn! (${dc}/${DAILY_GOAL})` : `Denní cíl: ${dc}/${DAILY_GOAL} odpovědí`;
+}
+
+/* ============================ ROUTER ============================ */
+let TAB = "azbuka";
+let view = {}; // dočasný stav obrazovky
+document.querySelectorAll(".tab").forEach(tab=>{
+  tab.onclick=()=>{ document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    tab.classList.add("active"); TAB=tab.dataset.tab; view={}; render(); };
+});
+function render(){
+  renderHeader();
+  const c=document.getElementById("content");
+  if(TAB==="azbuka") c.innerHTML=renderAzbuka();
+  else if(TAB==="slovicka") c.innerHTML=renderSlovicka();
+  else if(TAB==="vety") c.innerHTML=renderVety();
+  else if(TAB==="trenink") c.innerHTML=renderTrenink();
+  else c.innerHTML=renderPrekladac();
+  bind();
+}
+
+/* ============================ AZBUKA ============================ */
+function renderAzbuka(){
+  if(view.azLetter){
+    const a=AZBUKA.find(x=>x.u===view.azLetter);
+    return `<button class="btn ghost sm" data-act="azback">← zpět na přehled</button>
+      <div class="pcard" style="margin-top:16px">
+        <div class="main" style="font-size:64px">${a.u} ${a.l}</div>
+        <div class="trans">název: <b>${a.name}</b> · přepis: <b>${a.tr}</b></div>
+        <div class="muted">${a.sound}</div>
+        <div class="row" style="justify-content:center;margin-top:6px">
+          <span style="font-size:20px">${a.ex}</span>
+          <button class="spk" data-speak="${a.ex}">🔊</button>
+          <span class="muted">= ${a.exCz}</span>
+        </div>
+      </div>`;
+  }
+  if(view.azQuiz!==undefined) return renderAzQuiz();
+  let learned=Object.keys(azProg).length;
+  let grid=AZBUKA.map(a=>`<div class="azcell" data-azletter="${a.u}">
+      <div class="big">${a.u} ${a.l}</div><div class="tr">${a.tr}</div>
+      <div class="dot ${azProg[a.u]?'learned':''}"></div></div>`).join("");
+  return `<div class="h2">🔤 Azbuka</div>
+    <p class="sub">33 písmen ruské abecedy. Klikni na písmeno pro detail a výslovnost, nebo si je procvič v kvízu.</p>
+    <div class="row" style="margin-bottom:14px">
+      <button class="btn" data-act="azquiz">🎮 Procvičit azbuku (kvíz)</button>
+      <span class="muted">Naučeno: <b>${learned}/33</b></span>
+    </div>
+    <div class="azgrid">${grid}</div>`;
+}
+function renderAzQuiz(){
+  if(!view.azDeck){ view.azDeck=shuffle(AZBUKA); view.azI=0; view.azScore=0; view.azDone=false; }
+  if(view.azI>=view.azDeck.length){
+    return `<div class="center"><div class="big-emoji">🎉</div>
+      <div class="h2">Hotovo!</div><p class="sub">Skóre: <b>${view.azScore}/${view.azDeck.length}</b></p>
+      <div class="row" style="justify-content:center">
+        <button class="btn" data-act="azquiz-restart">🔄 Znovu</button>
+        <button class="btn ghost" data-act="azback">Zpět na přehled</button></div></div>`;
+  }
+  const a=view.azDeck[view.azI];
+  // otázka: které písmeno se čte [tr]? volby = písmena
+  const wrong=shuffle(AZBUKA.filter(x=>x.u!==a.u&&x.tr!==a.tr)).slice(0,3);
+  if(!view.azOpts) view.azOpts=shuffle([a,...wrong]);
+  const opts=view.azOpts.map(o=>`<button class="opt" data-azopt="${o.u}">${o.u} ${o.l}</button>`).join("");
+  const pct=Math.round(view.azI/view.azDeck.length*100);
+  return `<div class="pbar"><div style="width:${pct}%"></div></div>
+    <div class="center muted" style="margin-bottom:6px">Otázka ${view.azI+1}/${view.azDeck.length} · skóre ${view.azScore}</div>
+    <div class="pcard"><div class="prompt">které písmeno se čte</div><div class="main">${a.tr}</div>
+      <div class="muted">${a.sound}</div></div>
+    <div class="opts">${opts}</div>
+    <div class="feedback" id="azfb"></div>`;
+}
+
+/* ============================ SLOVÍČKA ============================ */
+function renderSlovicka(){
+  if(view.session) return renderSession();
+  if(view.cat){
+    const cat=VOCAB[view.cat];
+    const rows=cat.items.map(it=>`<tr><td><span class="ru">${it.ru}</span><div class="tr">${it.tr}</div></td>
+        <td style="width:40px"><button class="spk" data-speak="${it.ru}">🔊</button></td>
+        <td class="cz">${esc(it.cz)} ${isMastered(it)?'✅':''}</td></tr>`).join("");
+    return `<button class="btn ghost sm" data-act="catback">← zpět na kategorie</button>
+      <div class="h2" style="margin-top:12px">${cat.icon} ${cat.label}</div>
+      <div class="modepick">
+        <button class="btn" data-mode="flash" data-deck="cat">🃏 Kartičky</button>
+        <button class="btn" data-mode="quiz" data-deck="cat">✅ Kvíz</button>
+        <button class="btn" data-mode="type" data-deck="cat">⌨️ Psaní</button>
+      </div>
+      <table class="wtable">${rows}</table>`;
+  }
+  const cards=Object.entries(VOCAB).map(([k,c])=>{
+    const total=c.items.length; let m=0; c.items.forEach(it=>{if(isMastered(it))m++;});
+    const pct=Math.round(m/total*100);
+    return `<div class="catcard" data-cat="${k}"><div class="ic">${c.icon}</div>
+      <div class="nm">${c.label}</div><div class="meta">${total} slov · ${m} zvládnuto</div>
+      <div class="mini"><div style="width:${pct}%"></div></div></div>`;
+  }).join("");
+  return `<div class="h2">📚 Slovíčka</div>
+    <p class="sub">Vyber kategorii a procvičuj kartičkami, kvízem nebo psaním. Co umíš, appka přestane tak často nabízet (spaced repetition).</p>
+    <div class="cats">${cards}</div>`;
+}
+
+/* ============================ VĚTY ============================ */
+function renderVety(){
+  if(view.session) return renderSession();
+  const rows=SENTENCES.map(it=>`<tr><td><span class="ru" style="font-size:15px">${it.ru}</span><div class="tr">${it.tr}</div></td>
+      <td style="width:40px"><button class="spk" data-speak="${it.ru}">🔊</button></td>
+      <td class="cz">${esc(it.cz)} ${isMastered(it)?'✅':''}</td></tr>`).join("");
+  return `<div class="h2">💬 Jednoduché věty</div>
+    <p class="sub">Užitečné fráze do běžných situací. Procvič si je a poslechni výslovnost.</p>
+    <div class="modepick">
+      <button class="btn" data-mode="flash" data-deck="vety">🃏 Kartičky</button>
+      <button class="btn" data-mode="quiz" data-deck="vety">✅ Kvíz</button>
+      <button class="btn" data-mode="type" data-deck="vety">⌨️ Psaní</button>
+    </div>
+    <table class="wtable">${rows}</table>`;
+}
+
+/* ============================ TRÉNINK (SRS mix) ============================ */
+function renderTrenink(){
+  if(view.session) return renderSession();
+  const all=allItems();
+  const due=all.filter(isDue);
+  const newOnes=all.filter(it=>!srs[srsKey(it)]);
+  return `<div class="h2">🎯 Denní trénink</div>
+    <p class="sub">Nejúčinnější způsob učení: appka namíchá slova a věty, které máš zopakovat právě teď (spaced repetition). Krátce, ale každý den.</p>
+    <div class="cats" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">
+      <div class="catcard"><div class="ic">📌</div><div class="nm">${due.length} k zopakování</div>
+        <div class="meta">připraveno právě teď</div></div>
+      <div class="catcard"><div class="ic">✨</div><div class="nm">${newOnes.length} nových</div>
+        <div class="meta">ještě jsi neviděl</div></div>
+      <div class="catcard"><div class="ic">🔥</div><div class="nm">série ${game.streak} dní</div>
+        <div class="meta">nepřeruš ji!</div></div>
+    </div>
+    <div class="tip">💡 <b>Jak na to nejlépe:</b> každý den 5–10 minut trénink, slova si říkej nahlas a poslouchej 🔊.
+      Aktivní vybavování (kvíz/psaní) je mnohem účinnější než jen čtení. Krátké denní dávky &gt; nárazové biflování.</div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" data-mode="mix" data-deck="due" ${due.length?'':'disabled'}>🎯 Spustit dnešní trénink (${Math.min(20,due.length)})</button>
+      <button class="btn ghost" data-mode="mix" data-deck="all">🔀 Náhodný mix (vše)</button>
+    </div>`;
+}
+
+/* ============================ PRACTICE ENGINE ============================ */
+function getDeck(deckName){
+  if(deckName==="cat") return VOCAB[view.cat].items.slice();
+  if(deckName==="vety") return SENTENCES.slice();
+  if(deckName==="all") return shuffle(allItems()).slice(0,20);
+  if(deckName==="due"){ const d=allItems().filter(isDue); return shuffle(d).slice(0,20); }
+  return [];
+}
+function startSession(mode, deckName){
+  let items=getDeck(deckName);
+  if(!items.length){ toast("Nic k procvičení"); return; }
+  items=shuffle(items);
+  view.session={mode, deck:deckName, items, i:0, score:0, answered:false, picked:null};
+  registerStudyDay(); saveGame();
+  render();
+}
+function sessionAward(correct){
+  const s=view.session; const it=s.items[s.i];
+  srsUpdate(it, correct);
+  if(correct){ s.score++; addXp(it.cz.includes(" ")||it.ru.includes(" ")?12:8); }
+  bumpDaily(); saveGame();
+}
+function renderSession(){
+  const s=view.session;
+  if(s.i>=s.items.length){
+    const pct=Math.round(s.score/s.items.length*100);
+    const msg=pct>=80?"Výborně! 🏆":pct>=50?"Dobrá práce! 👍":"Jen tak dál, opakování dělá mistra. 💪";
+    return `<div class="center"><div class="big-emoji">${pct>=80?'🎉':'✅'}</div>
+      <div class="h2">Hotovo!</div>
+      <p class="sub">Skóre ${s.score}/${s.items.length} · +${s.score* (s.deck==='vety'?12:10)} XP přibližně<br>${msg}</p>
+      <div class="row" style="justify-content:center">
+        <button class="btn" data-act="sess-again">🔄 Znovu</button>
+        <button class="btn ghost" data-act="sess-exit">Konec</button></div></div>`;
+  }
+  const it=s.items[s.i];
+  const pct=Math.round(s.i/s.items.length*100);
+  const head=`<div class="pbar"><div style="width:${pct}%"></div></div>
+    <div class="center muted" style="margin-bottom:8px">${s.i+1}/${s.items.length} · skóre ${s.score} ·
+    <button class="link" data-act="sess-exit">ukončit</button></div>`;
+  let mode=s.mode;
+  if(mode==="mix") mode=["flash","quiz","type"][s.i%3];
+
+  if(mode==="flash"){
+    const back=s.answered;
+    return head+`<div class="pcard" data-act="flip">
+        <div class="prompt">${back?'překlad':'rusky'}</div>
+        ${back?`<div class="answer">${esc(it.cz)}</div><div class="trans">${it.tr}</div>`
+              :`<div class="main">${it.ru}</div>`}
+        <button class="spk" data-speak="${it.ru}" data-stop="1">🔊</button>
+        ${back?'':'<div class="muted" style="font-size:12px">klikni = otoč</div>'}
+      </div>
+      ${back?`<div class="modepick">
+         <button class="btn bad" data-grade="0">✗ Neumím</button>
+         <button class="btn good" data-grade="1">✓ Umím</button></div>`
+            :`<div class="center" style="margin-top:12px"><button class="btn ghost" data-act="flip">Otočit</button></div>`}`;
+  }
+  if(mode==="quiz"){
+    // RU -> vyber CZ
+    if(!s.opts){ const pool=allItems().filter(x=>x.cz!==it.cz);
+      s.opts=shuffle([it,...shuffle(pool).slice(0,3)]); }
+    const opts=s.opts.map(o=>{ let cls="opt";
+      if(s.answered){ if(o.cz===it.cz)cls+=" correct"; else if(o.cz===s.picked)cls+=" wrong"; }
+      return `<button class="${cls}" data-qopt="${esc(o.cz)}" ${s.answered?'disabled':''}>${esc(o.cz)}</button>`;
+    }).join("");
+    return head+`<div class="pcard"><div class="prompt">co znamená</div><div class="main">${it.ru}</div>
+        <button class="spk" data-speak="${it.ru}" data-stop="1">🔊</button></div>
+      <div class="opts">${opts}</div>
+      ${s.answered?`<div class="center" style="margin-top:12px"><button class="btn" data-act="next">Další →</button></div>`:''}`;
+  }
+  // type: CZ -> napiš rusky
+  return head+`<div class="pcard"><div class="prompt">napiš rusky (azbukou)</div>
+      <div class="main" style="font-size:24px">${esc(it.cz)}</div></div>
+    <div class="typebox"><input id="typein" placeholder="напиши..." autocomplete="off" ${s.answered?'disabled':''}>
+      <button class="btn" data-act="check">OK</button></div>
+    <div class="feedback ${s.answered?(s.lastOk?'ok':'no'):''}" id="typefb">${s.answered?
+        (s.lastOk?'✓ Správně!':'✗ Správně je: '+it.ru+' ('+it.tr+')'):''}</div>
+    ${s.answered?`<div class="center" style="margin-top:10px"><button class="spk" data-speak="${it.ru}">🔊</button>
+      <button class="btn" data-act="next" style="margin-left:8px">Další →</button></div>`:
+      '<div class="center muted" style="margin-top:8px;font-size:12px">Tip: nemáš-li ruskou klávesnici, použij překladač nebo to přeskoč přes OK.</div>'}`;
+}
+
+/* ============================ PŘEKLADAČ ============================ */
+function renderPrekladac(){
+  return `<div class="h2">🌐 Překladač (čeština → ruština)</div>
+    <p class="sub">Nejdřív hledá v offline slovníku appky. Když slovo nenajde, zeptá se online služby (potřebuje internet).</p>
+    <div class="trbox">
+      <textarea class="trin" id="trin" placeholder="Napiš česky slovo nebo větu...">${esc(view.trText||'')}</textarea>
+      <div class="row"><button class="btn" data-act="translate">Přeložit →</button>
+        <span class="muted" id="trstatus"></span></div>
+      <div class="trout" id="trout"><span class="muted">Překlad se zobrazí tady.</span></div>
+    </div>
+    <div class="tip">💡 Offline slovník zná stovky nejběžnějších slov a všechny fráze z appky — ty se přeloží okamžitě a bez internetu.
+      Vše ostatní se přeloží přes online službu MyMemory.</div>`;
+}
+async function doTranslate(){
+  const inp=document.getElementById("trin"); const out=document.getElementById("trout");
+  const st=document.getElementById("trstatus");
+  const text=(inp.value||"").trim(); view.trText=text;
+  if(!text){ out.innerHTML='<span class="muted">Nejdřív něco napiš.</span>'; return; }
+  // offline slovník
+  const hit=DICT[text.toLowerCase()];
+  if(hit){
+    out.innerHTML=`<div class="row"><span class="ru">${hit.ru}</span>
+      <button class="spk" data-speak="${hit.ru}">🔊</button></div>
+      <div class="tr">${hit.tr||''}</div><div class="src dict">✓ z offline slovníku</div>`;
+    bind(); return;
+  }
+  st.textContent="hledám online...";
+  try{
+    const url="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair=cs|ru";
+    const r=await fetch(url); const j=await r.json();
+    const ru=j&&j.responseData&&j.responseData.translatedText;
+    st.textContent="";
+    if(ru){
+      out.innerHTML=`<div class="row"><span class="ru">${esc(ru)}</span>
+        <button class="spk" data-speak="${esc(ru)}">🔊</button></div>
+        <div class="src online">🌐 přeloženo online (MyMemory)</div>`;
+      bind();
+    } else out.innerHTML='<span class="muted">Nepodařilo se přeložit.</span>';
+  }catch(e){
+    st.textContent="";
+    out.innerHTML='<span class="muted">Online překlad selhal (jsi offline?). Offline slovník toto slovo nezná.</span>';
+  }
+}
+
+/* ============================ BIND ============================ */
+function bind(){
+  // audio
+  document.querySelectorAll("[data-speak]").forEach(el=>{
+    el.onclick=(e)=>{ if(el.dataset.stop) e.stopPropagation(); speak(el.dataset.speak); };
+  });
+  // azbuka
+  document.querySelectorAll("[data-azletter]").forEach(el=>{
+    el.onclick=()=>{ view.azLetter=el.dataset.azletter; azProg[el.dataset.azletter]=true; LS.set("azprog",azProg); render(); };
+  });
+  document.querySelectorAll("[data-cat]").forEach(el=>{ el.onclick=()=>{view.cat=el.dataset.cat; render();}; });
+
+  document.querySelectorAll("[data-act]").forEach(el=>{
+    el.onclick=()=>handleAct(el.dataset.act);
+  });
+  // modes
+  document.querySelectorAll("[data-mode]").forEach(el=>{
+    el.onclick=()=>{ if(el.disabled)return; startSession(el.dataset.mode, el.dataset.deck); };
+  });
+  // azquiz options
+  document.querySelectorAll("[data-azopt]").forEach(el=>{
+    el.onclick=()=>azAnswer(el.dataset.azopt);
+  });
+  // quiz options
+  document.querySelectorAll("[data-qopt]").forEach(el=>{
+    el.onclick=()=>quizAnswer(el.dataset.qopt);
+  });
+  // flash grade
+  document.querySelectorAll("[data-grade]").forEach(el=>{
+    el.onclick=()=>{ sessionAward(el.dataset.grade==="1"); nextItem(); };
+  });
+  // type enter
+  const ti=document.getElementById("typein");
+  if(ti){ ti.focus(); ti.onkeydown=(e)=>{ if(e.key==="Enter") checkType(); }; }
+}
+function handleAct(a){
+  const s=view.session;
+  if(a==="azback"){ view.azLetter=null; view.azQuiz=undefined; view.azDeck=null; render(); }
+  else if(a==="azquiz"){ view.azQuiz=true; view.azDeck=null; render(); }
+  else if(a==="azquiz-restart"){ view.azDeck=null; view.azOpts=null; render(); }
+  else if(a==="catback"){ view.cat=null; render(); }
+  else if(a==="flip"){ s.answered=true; render(); }
+  else if(a==="next"){ nextItem(); }
+  else if(a==="check"){ checkType(); }
+  else if(a==="sess-again"){ startSession(s.mode, s.deck); }
+  else if(a==="sess-exit"){ view.session=null; render(); }
+  else if(a==="translate"){ doTranslate(); }
+}
+function azAnswer(u){
+  const a=view.azDeck[view.azI]; const fb=document.getElementById("azfb");
+  document.querySelectorAll("[data-azopt]").forEach(b=>{ b.disabled=true;
+    if(b.dataset.azopt===a.u)b.classList.add("correct");
+    else if(b.dataset.azopt===u)b.classList.add("wrong"); });
+  if(u===a.u){ view.azScore++; fb.textContent="✓ Správně!"; fb.className="feedback ok"; addXp(3); }
+  else { fb.textContent="✗ Správně: "+a.u+" "+a.l; fb.className="feedback no"; }
+  registerStudyDay(); bumpDaily(); saveGame(); renderHeader();
+  setTimeout(()=>{ view.azI++; view.azOpts=null; render(); }, 950);
+}
+function quizAnswer(cz){
+  const s=view.session; if(s.answered)return;
+  s.answered=true; s.picked=cz;
+  const it=s.items[s.i];
+  sessionAward(cz===it.cz);
+  render(); renderHeader();
+}
+function checkType(){
+  const s=view.session; if(s.answered)return;
+  const it=s.items[s.i];
+  const val=document.getElementById("typein").value;
+  const ok = norm(val)===norm(it.ru);
+  s.answered=true; s.lastOk=ok;
+  sessionAward(ok);
+  render(); renderHeader();
+}
+function nextItem(){
+  const s=view.session; s.i++; s.answered=false; s.picked=null; s.opts=null; s.lastOk=false;
+  render(); renderHeader();
+}
+
+/* ============================ INIT ============================ */
+render();
+</script>
+</body>
+</html>
